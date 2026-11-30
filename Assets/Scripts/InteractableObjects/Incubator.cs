@@ -1,3 +1,4 @@
+using NUnit.Framework;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -10,6 +11,13 @@ public class Incubator : Interactable
     [SerializeField] private float incubateTimer;
     [SerializeField] private GameObject chickenPrefab;
     private bool isIncubating;
+    [SerializeField] private AudioClip placeSfx;
+    AudioSource sfx;
+
+    private void Awake()
+    {
+        sfx = GetComponent<AudioSource>();
+    }
 
     private void Update()
     {
@@ -33,6 +41,7 @@ public class Incubator : Interactable
         }
         else if (interactor.Inventory.IsHoldingItem("Egg") && egg == null)
         {
+            sfx.PlayOneShot(placeSfx);
             egg = interactor.Inventory.ItemNaMao;
             interactor.Inventory.ItemNaMao = null;
             UpdateSprite();

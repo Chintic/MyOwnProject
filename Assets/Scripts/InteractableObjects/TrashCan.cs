@@ -2,6 +2,13 @@ using UnityEngine;
 
 public class TrashCan : Interactable    
 {
+    [SerializeField] private AudioClip throwSfx;
+    AudioSource sfx;
+
+    private void Awake()
+    {
+        sfx = GetComponent<AudioSource>();
+    }
 
     // Implementa o método abstrato herdado
     public override void Interact(PlayerInteraction interactor)
@@ -14,6 +21,7 @@ public class TrashCan : Interactable
         }
         else
         {
+            sfx.PlayOneShot(throwSfx);
             interactor.Inventory.ItemNaMao = null;
             DialogueManager.Instance?.ShowMessage("Você jogou fora seu item.");
         }
