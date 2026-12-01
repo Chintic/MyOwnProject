@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public class PlayerInteraction : MonoBehaviour
 {
+    [SerializeField] private AudioClip throwSfx;
+    AudioSource sfx;
     private Interactable interactableProximo;
     public PlayerInventory Inventory { get; private set; }
     [SerializeField] private Transform heldItem;
@@ -17,6 +19,7 @@ public class PlayerInteraction : MonoBehaviour
     {
         Inventory = GetComponent<PlayerInventory>();
         playerMovement = GetComponent<PlayerMovement>();
+        sfx = GetComponent<AudioSource>();
     }
 
     private void Update()
@@ -31,7 +34,7 @@ public class PlayerInteraction : MonoBehaviour
     private void TentarInteragir()
     {
         // here, even when I interact with TrashCan, it will call this and move the held item. I can either reset held item every time or correct this behavior
-        if (Inventory.ItemNaMao != null)
+        if (Inventory.ItemNaMao != null && interactableProximo == null)
         {
             ThrowItem();
         }
@@ -46,6 +49,7 @@ public class PlayerInteraction : MonoBehaviour
     private void ThrowItem()
     {
         if (isThrowing) return;
+        sfx.PlayOneShot(throwSfx);
 
         isThrowing = true;
 

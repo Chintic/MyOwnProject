@@ -1,10 +1,9 @@
-using NUnit.Framework;
-using System;
 using System.Collections;
 using UnityEngine;
 
 public class Incubator : Interactable
 {
+
     private ItemsScriptableObject egg;
 
     [SerializeField] private SpriteRenderer eggSprite;

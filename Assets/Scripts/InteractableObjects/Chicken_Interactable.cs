@@ -7,6 +7,8 @@ using UnityEngine;
 
 public class Chicken_Interactable : Interactable
 {
+    [SerializeField] private AudioClip interactSfx;
+    AudioSource sfx;
     // References
     // DONE
     [SerializeField] private Animator anim;
@@ -62,10 +64,12 @@ public class Chicken_Interactable : Interactable
     {
         spawnLocation = transform.position;
         speed = defaultSpeed;
+        sfx = GetComponent<AudioSource>();
     }
 
     public override void Interact(PlayerInteraction interactor)
     {
+        sfx.PlayOneShot(interactSfx);
         DialogueManager.Instance?.ShowMessage("Piu!");
         this.interactor = interactor; // <-- armazena para uso posterior
         if (!chickensList.Contains(this))
