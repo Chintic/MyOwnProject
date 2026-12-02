@@ -163,8 +163,8 @@ MonoBehaviour:
   appearance: {fileID: 6872213374404059898}
   layEggTimer: 5
   maximumDistance: 5
-  defaultSpeed: 2
-  followOffset: {x: 0, y: -0.25, z: 0}
+  defaultSpeed: 3
+  followDistance: 0.4
   isHatched: 0
 --- !u!95 &2165753940304444583
 Animator:

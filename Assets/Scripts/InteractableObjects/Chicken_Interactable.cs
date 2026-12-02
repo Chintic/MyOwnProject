@@ -2,17 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// todo: update is overcharged, split on functions
-// there is something very wrong regarding stay on Nest
-
 public class Chicken_Interactable : Interactable
 {
+    // Audio
     [SerializeField] private AudioClip interactSfx;
-    AudioSource sfx;
+    private AudioSource sfx;
+
     // References
-    // DONE
     [SerializeField] private Animator anim;
     [SerializeField] private ChickenAppearance appearance;
+
     private PlayerInteraction interactor;
     private Nest nest;
 
@@ -22,18 +21,17 @@ public class Chicken_Interactable : Interactable
     [Header("Movement Settings")]
     [SerializeField] private float maximumDistance = 5f;
     [SerializeField] private float defaultSpeed = 2f;
-    [SerializeField] private Vector3 followOffset = new(-1f, -0.5f, 0f);
+    [SerializeField] private float followDistance = 0.8f;
+    [SerializeField] private float stopTolerance = 0.02f;
 
     // Movement
-    private float speed;
     private Vector3 spawnLocation;
     private Vector3 direction;
     private Vector3 targetPosition;
 
     private bool isMoving;
 
-    public bool IsMoving => isMoving;
-
+    // State
     private ChickenState state;
     public bool isHatched = false;
 
@@ -41,10 +39,9 @@ public class Chicken_Interactable : Interactable
     private static List<Chicken_Interactable> chickensList = new();
 
     // Properties
+    public bool IsMoving => isMoving;
     public ChickenState State => state;
     public Vector3 Direction => direction;
-
-    // Those methods are needed to prevent static lists from keeping loaded even when I stop playing or remove chickens from list when I move between scenes
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -52,62 +49,59 @@ public class Chicken_Interactable : Interactable
         chickensList.Clear();
     }
 
-    private void OnDestroy()
-    {
-        if (chickensList.Remove(this))
-        {
-            UpdateChickenSpeeds();
-        }
-    }
-
     private void Awake()
     {
         spawnLocation = transform.position;
-        speed = defaultSpeed;
         sfx = GetComponent<AudioSource>();
+    }
+
+    private void OnDestroy()
+    {
+        chickensList.Remove(this);
     }
 
     public override void Interact(PlayerInteraction interactor)
     {
         sfx.PlayOneShot(interactSfx);
+
         DialogueManager.Instance?.ShowMessage("Piu!");
-        this.interactor = interactor; // <-- armazena para uso posterior
+
+        this.interactor = interactor;
+
         if (!chickensList.Contains(this))
         {
             chickensList.Add(this);
-            UpdateChickenSpeeds();
         }
-        state = ChickenState.Following;
 
+        state = ChickenState.Following;
     }
 
     private void Update()
     {
-
-
-        // each frame this will remove null items from the list and then update the remaining chicken speeds
-        if (chickensList.RemoveAll(chicken => chicken == null) > 0)
-        {
-            UpdateChickenSpeeds();
-        }
-
         switch (state)
         {
             case ChickenState.Idle:
+                isMoving = false;
                 break;
+
             case ChickenState.Following:
                 Follow();
                 break;
+
             case ChickenState.ReturningHome:
                 ReturnHome();
                 break;
+
             case ChickenState.ReturningNest:
                 ReturnNest();
                 break;
+
             case ChickenState.OnNest:
                 isMoving = false;
 
-                if (nest != null && nest.chicken == this && nest.Item == null)
+                if (nest != null &&
+                    nest.chicken == this &&
+                    nest.Item == null)
                 {
                     StartCoroutine(LayEgg());
                 }
@@ -117,64 +111,85 @@ public class Chicken_Interactable : Interactable
                 }
 
                 break;
+
             case ChickenState.Sleeping:
                 isMoving = false;
 
-                if (nest != null && nest.chicken == this && nest.Item == null)
+                if (nest != null &&
+                    nest.chicken == this &&
+                    nest.Item == null)
                 {
                     state = ChickenState.OnNest;
                 }
 
                 break;
+
             case ChickenState.LayingEgg:
                 isMoving = false;
                 break;
         }
-
     }
 
     private void Follow()
     {
-        
         int index = chickensList.IndexOf(this);
 
-        // if this is the first chicken, then follow the player. Else follow the last chicken on list.
-        if (index == 0)
+        if (index < 0 || interactor == null)
         {
-            targetPosition = interactor.GetComponentInParent<Transform>().position + followOffset;
+            StopFollowing();
+            return;
         }
-        else if (index > 0)
-        {
-            targetPosition = chickensList[index - 1].transform.position + followOffset;
-        }
-        if (Vector3.Distance(targetPosition, transform.position) > 0.1f)
-        {
-            isMoving = true;
 
-            direction = (targetPosition - transform.position).normalized;
-            transform.position = Vector3.MoveTowards(
-                transform.position, targetPosition, speed * Time.deltaTime);
+        Transform followTarget = index == 0
+            ? interactor.transform
+            : chickensList[index - 1].transform;
 
-            if (Vector3.Distance(targetPosition, transform.position) > maximumDistance)
-            {
-                chickensList.Remove(this);
-                UpdateChickenSpeeds();
-                speed = defaultSpeed;
-                state = ChickenState.ReturningHome;
-            }
+        Vector3 offset = followTarget.position - transform.position;
+
+        float distance = offset.magnitude;
+
+        if (distance > maximumDistance)
+        {
+            StopFollowing();
+            return;
         }
-        else
+
+        float remainingDistance = distance - followDistance;
+
+        if (remainingDistance <= stopTolerance)
         {
             isMoving = false;
+            return;
         }
+
+        direction = offset.normalized;
+
+        float movement = Mathf.Min(
+            defaultSpeed * Time.deltaTime,
+            remainingDistance
+        );
+
+        transform.position += direction * movement;
+
+        isMoving = true;
+    }
+    private void StopFollowing()
+    {
+        chickensList.Remove(this);
+
+        isMoving = false;
+        state = ChickenState.ReturningHome;
     }
 
-    private void ReturnHome() {
-        // reminder: direction we use to animate
+    private void ReturnHome()
+    {
         direction = (spawnLocation - transform.position).normalized;
 
-        // MoveTowards helps us and is more adequate when we want to make an object move to given location
-        transform.position = Vector3.MoveTowards(transform.position, spawnLocation, speed * Time.deltaTime);
+        transform.position = Vector3.MoveTowards(
+            transform.position,
+            spawnLocation,
+            defaultSpeed * Time.deltaTime
+        );
 
         if (transform.position == spawnLocation)
         {
@@ -189,12 +204,21 @@ public class Chicken_Interactable : Interactable
 
     private void ReturnNest()
     {
+        if (nest == null)
+        {
+            state = ChickenState.ReturningHome;
+            return;
+        }
+
         isMoving = true;
 
         direction = (targetPosition - transform.position).normalized;
 
         transform.position = Vector3.MoveTowards(
-            transform.position, targetPosition, speed * Time.deltaTime);
+            transform.position,
+            targetPosition,
+            defaultSpeed * Time.deltaTime
+        );
 
         if (transform.position == targetPosition)
         {
@@ -202,30 +226,19 @@ public class Chicken_Interactable : Interactable
             state = ChickenState.OnNest;
         }
     }
-    private static void UpdateChickenSpeeds()
-    {
-        chickensList.RemoveAll(chicken => chicken == null);
-        for (int i = 0; i < chickensList.Count; i++)
-        {
-            Chicken_Interactable chicken = chickensList[i];
-            chicken.speed = chicken.defaultSpeed * Mathf.Pow(0.9f, i);
-        }
-    }
 
     public bool TryAssignNest(Nest newNest)
     {
-        if (nest != null)
+        if (nest != null || newNest == null)
             return false;
 
         nest = newNest;
 
         targetPosition = nest.transform.position;
-        state = ChickenState.ReturningNest;
 
         chickensList.Remove(this);
-        UpdateChickenSpeeds();
 
-        speed = defaultSpeed;
+        state = ChickenState.ReturningNest;
 
         return true;
     }
@@ -269,7 +282,4 @@ public class Chicken_Interactable : Interactable
             state = ChickenState.OnNest;
         }
     }
-
-
-
 }
