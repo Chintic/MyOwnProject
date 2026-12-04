@@ -1507,7 +1507,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 962628647114890784, guid: 813f17da0470ee342b59ac443b9e8e4f, type: 3}
       propertyPath: m_Name
-      value: Grid
+      value: Field_Grid
       objectReference: {fileID: 0}
     - target: {fileID: 2078106090208701534, guid: 813f17da0470ee342b59ac443b9e8e4f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1584,10 +1584,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 734165678}
     m_Modifications:
-    - target: {fileID: 1937055432068220221, guid: bef541dbbd085ff4c9f5864478abf527, type: 3}
-      propertyPath: chickenPrefab
-      value: 
-      objectReference: {fileID: 8717045857840471655, guid: 45f6802ab0115d74d8981bd73b358dbf, type: 3}
     - target: {fileID: 4523972214105501666, guid: bef541dbbd085ff4c9f5864478abf527, type: 3}
       propertyPath: m_LocalPosition.x
       value: 6.5
